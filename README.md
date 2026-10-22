@@ -2,49 +2,46 @@
 
 Use your **ChatGPT subscription** in Open WebUI through OpenAI's official [**Sign in with ChatGPT**](https://developers.openai.com/siwc) flow.
 
-Chat with text, images, and original documents, use Open WebUI Tools, and adjust reasoning effort. Manage your account and available models from a dedicated settings page.
+It connects your ChatGPT plan directly to Open WebUI—supporting streaming chat, vision, native document uploads, OpenAI web search, Open WebUI Tools, and configurable reasoning effort, all managed from a built-in admin page.
 
-[Download the latest release](https://github.com/huangboming/openwebui-chatgpt-connect/releases/latest) · [Changelog](CHANGELOG.md)
+[Download the latest release](https://github.com/huangboming/openwebui-chatgpt-connect/releases/latest) · [Changelog](CHANGELOG.md) · [简体中文](README.zh-CN.md)
 
 ## Requirements
 
-- Open WebUI **0.11.4 or later**, running with one worker
-- Administrator access to Open WebUI
+- Open WebUI **0.11.4 or later** (running with a single worker)
+- Admin access to Open WebUI
 - A ChatGPT account eligible for [plan usage in other apps](https://developers.openai.com/siwc/token-sharing-open-source)
-- SSH access from your computer to the machine running Open WebUI
+- SSH access from your computer to the Open WebUI host
 
-Each installation connects one ChatGPT account. Sign-in uses a temporary SSH tunnel; your session is saved and renewed as you chat.
+Each Open WebUI instance connects to one ChatGPT account. You only need an SSH tunnel during initial sign-in; after that, your session is saved and refreshed automatically.
 
-## Set up
+## Setup
 
-### 1. Install the connector
+### 1. Install the connector Function
 
-1. Open [**Functions**](https://docs.openwebui.com/features/extensibility/plugin/functions/) in the Open WebUI admin panel.
-2. Choose **Import From Link** and paste:
+1. In the Open WebUI admin panel, go to [**Functions**](https://docs.openwebui.com/features/extensibility/plugin/functions/).
+2. Click **Import From Link** and paste:
 
    ```text
    https://github.com/huangboming/openwebui-chatgpt-connect/releases/latest/download/openwebui_chatgpt_connect.py
    ```
 
-3. Save and enable it.
-
-You can also download `openwebui_chatgpt_connect.py` from the [latest release](https://github.com/huangboming/openwebui-chatgpt-connect/releases/latest) and paste its contents into a new Event Function.
-
-Open the Function's **Valves** and set:
+   *(Alternatively, download `openwebui_chatgpt_connect.py` from the [latest release](https://github.com/huangboming/openwebui-chatgpt-connect/releases/latest) and paste it into a new Function.)*
+3. Save and enable the Function, then open its **Valves** and configure:
 
 | Valve | Value |
 | --- | --- |
-| `INTERNAL_API_KEY` | A random secret of at least 32 characters. You will also use it for the connection in step 3. |
-| `SSH_TARGET` | Your Open WebUI host's SSH destination, such as `user@example.com` or an alias from `~/.ssh/config`. |
-| `CALLBACK_PORT` | A free port on your computer. Default: `1455`. |
+| `INTERNAL_API_KEY` | A random secret (at least 32 characters). You'll reuse this in step 3. |
+| `SSH_TARGET` | SSH target for your Open WebUI host (e.g., `user@example.com` or an alias from `~/.ssh/config`). |
+| `CALLBACK_PORT` | An available local port on your computer (default: `1455`). |
 
-You can generate an API key with:
+You can generate a key with:
 
 ```sh
 openssl rand -hex 32
 ```
 
-### 2. Sign in to ChatGPT
+### 2. Sign in with ChatGPT
 
 Open `/siwc/admin` on your Open WebUI instance:
 
@@ -52,103 +49,92 @@ Open `/siwc/admin` on your Open WebUI instance:
 https://your-open-webui.example/siwc/admin
 ```
 
-1. Copy the SSH command.
-
-   **Docker:** If SSH connects to the Docker host, use the published HTTP port as the tunnel's remote target. For `-p 3000:8080`, replace `:127.0.0.1:8080` with `:127.0.0.1:3000` in the copied command. Keep the local `CALLBACK_PORT` unchanged.
-
-   Run the command in a terminal on your computer.
-2. Select **Continue with ChatGPT** and finish signing in.
-3. Once the page shows your account, stop the SSH command with `Ctrl+C`.
+1. Copy the SSH tunnel command shown on the page and run it in a terminal on your computer.
+   - **Running in Docker?** If you SSH into the Docker host rather than the container, change the remote port in the tunnel command to your published host port (for example, if you run `-p 3000:8080`, change `:127.0.0.1:8080` to `:127.0.0.1:3000`). Keep the local `CALLBACK_PORT` as-is.
+2. Click **Continue with ChatGPT** and complete sign-in in your browser.
+3. Once `/siwc/admin` shows your connected account, press `Ctrl+C` in your terminal to close the SSH tunnel.
 
 ### 3. Add the Open WebUI connection
 
-In **Set Up Open WebUI connection** on the settings page, copy the URL and add a [Responses connection](https://docs.openwebui.com/getting-started/quick-start/connect-a-provider/starting-with-open-responses/#step-1-add-or-edit-a-connection) in Open WebUI:
+Under **Set Up Open WebUI connection** on `/siwc/admin`, copy the endpoint URL and add a [Responses connection](https://docs.openwebui.com/getting-started/quick-start/connect-a-provider/starting-with-open-responses/#step-1-add-or-edit-a-connection) in Open WebUI's admin settings:
 
 | Setting | Value |
 | --- | --- |
-| URL | Copy from the settings page |
+| URL | Copy from `/siwc/admin` |
 | API type | `Responses` |
 | API key | Your `INTERNAL_API_KEY` |
 
-Keep **Responses API stateful mode** off, which is the default.
+Leave **Responses API stateful mode** turned off (the default).
 
-### 4. Choose your models
+### 4. Select models
 
-All available models are selected by default. Choose the models you want on `/siwc/admin` and select **Save changes**.
+All available models are enabled by default. On `/siwc/admin`, check the models you want to expose in Open WebUI and click **Save changes**.
 
-Everyone with access to these models uses the connected ChatGPT account and its plan or workspace usage allowance. Manage access in Open WebUI's model permissions.
+Anyone granted access to these models in Open WebUI will share the connected ChatGPT account's usage allowance. You can control who can use them via Open WebUI's model permissions—existing permissions, custom model names, parameters, and avatars are preserved across saves.
 
-Your existing model permissions, parameters, custom names, and avatars are preserved.
+### 5. Install the companion Filter (recommended)
 
-### 5. Enable document uploads, tools, and web access (optional)
+To use multi-turn tool calling, native web search, and direct document uploads, install the companion Filter:
 
-1. In **Functions**, choose **Import From Link** and paste:
+1. In **Functions**, click **Import From Link** and paste:
 
    ```text
    https://github.com/huangboming/openwebui-chatgpt-connect/releases/latest/download/chatgpt_responses_history.py
    ```
 
-2. Save, enable it, and turn on **Global**. It applies only to models from this connector.
-3. Open `/api/models?refresh=true` on your Open WebUI instance, then reload the page.
-4. For tools and web access, use **Native** function calling with streaming enabled. Enable any ordinary Tools you want in your chat.
+2. Save and enable the Filter, then turn on **Global**. It only affects `ChatGPT/` models from this connector.
+3. Visit `/api/models?refresh=true` on your Open WebUI instance and reload the page.
+4. To use tools or web search, make sure streaming is enabled and **Function Calling** is set to **Native**.
 
-## Everyday use
+## Usage
 
-Select a `ChatGPT/` model to start chatting. Requests draw on [your ChatGPT plan](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)'s included usage or your ChatGPT credits balance. Available models and limits depend on your plan and workspace.
-
-Review usage and manage limits in [ChatGPT usage settings](https://chatgpt.com/settings/usage).
+Pick any `ChatGPT/` model in the chat selector to start a conversation. Requests count toward [your ChatGPT plan's allowance](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites) or credits balance. You can check your remaining quota anytime in [ChatGPT usage settings](https://chatgpt.com/settings/usage).
 
 ### Images and documents
 
-Upload one or more images in the chat composer to read screenshots, compare photos, or ask about visible text. You can refer back to those images in later messages.
+- **Images:** Attach PNG, JPEG, WEBP, or non-animated GIF images directly in the chat composer with any [vision-capable model](https://developers.openai.com/api/docs/guides/images-vision#analyze-images).
+- **Documents:** With the companion Filter enabled, uploaded files (PDF, Word, PowerPoint, Excel, CSV, plain text, etc.) are sent directly to the model in their original form rather than through Open WebUI's RAG pipeline, and stay in context for follow-up turns. Use PDF when layout or embedded visuals matter. Total document size per request is capped at 50 MB (subject to Open WebUI's own upload limits). Open WebUI Knowledge bases continue to use standard RAG retrieval.
 
-Choose a model with [vision support](https://developers.openai.com/api/docs/guides/images-vision#analyze-images). Supported formats are PNG, JPEG, WEBP, and non-animated GIF.
+### Reasoning effort and thinking summaries
 
-With the companion Filter enabled, upload documents and spreadsheets such as PDF, Word, PowerPoint, text, CSV, or Excel files. Original files go directly to the selected model and are included again when you follow up. Supported formats depend on the model; use PDF when page layout or embedded images matter.
-
-The combined document size is limited to 50 MB per request. Open WebUI's upload limits also apply. Knowledge bases continue to use Open WebUI's retrieval features.
-
-### Thinking and reasoning effort
-
-When a model provides [reasoning summaries](https://developers.openai.com/api/docs/guides/reasoning#reasoning-summaries), they appear as thinking blocks in Open WebUI.
-
-Set **Reasoning Effort** in **Advanced Parameters** for models that offer this option. Available effort levels depend on the selected model.
+Models that emit [reasoning summaries](https://developers.openai.com/api/docs/guides/reasoning#reasoning-summaries) display their thought process in collapsible thinking blocks. For models with adjustable reasoning, set **Reasoning Effort** under **Advanced Parameters** in the chat settings.
 
 ### Tools
 
-Enable [Open WebUI Tools](https://docs.openwebui.com/features/extensibility/plugin/tools/) in your chat to let the model use them. Tool calls and results appear in the conversation, with permissions and confirmations managed by Open WebUI.
+Enable [Open WebUI Tools](https://docs.openwebui.com/features/extensibility/plugin/tools/) in a chat to let the model call external functions. Open WebUI handles tool execution, permissions, and user confirmations, while the companion Filter preserves reasoning state across multi-step tool calls.
 
-### Web access
+### Native web search
 
-Enable **Web Search** in Open WebUI's admin settings, allow it for the user and model, then turn on the chat's Web Search switch for a `ChatGPT/` model. The companion Filter must be enabled. No separate Web Access Tool, search-engine API key, or additional sign-in is needed for these models.
+With the companion Filter installed, `ChatGPT/` models can use OpenAI's built-in web search and page reading—no third-party search API key or extra Tool required:
 
-Ask for current information or provide a public URL to read. The model searches and opens pages through OpenAI within the main conversation, with progress and sources displayed by Open WebUI. Answer citations link to supporting pages; retrieved links are separately labeled **Search result** and may not have been opened or cited. Other providers keep their existing search behavior. Ordinary Tools and document uploads can still be used alongside native web access.
+1. Enable **Web Search** in Open WebUI's admin settings, and ensure it is allowed for both the user and the model.
+2. Toggle on **Web Search** in the chat composer.
 
-Web access is available to the model while the switch is on, not forced on every turn. It uses the chat model and its reasoning settings; it can still be slow if the model performs several searches or extended reasoning. Availability and page access depend on the model and ChatGPT account or workspace policy; page reading is model-assisted, not a raw download or guaranteed full-page extraction.
+When the switch is on, the model decides when to search the web or open URLs you share. Live progress and sources appear in Open WebUI's citations panel: sources actually cited in the answer are linked inline, while additional pages found during search are listed as **Search result**. Other model providers in Open WebUI keep their normal web search behavior.
 
-### Account settings
+### Managing your account
 
-Open `/siwc/admin` to manage your account and model selection.
+Visit `/siwc/admin` at any time to change enabled models or manage your session:
 
-- **Usage** opens your ChatGPT usage information.
-- **Sign out** ends the session on this Open WebUI host.
-- **Security settings** opens [ChatGPT settings](https://chatgpt.com/settings/security), where you can remove the app under **Login connections**.
+- **Usage** opens your ChatGPT usage dashboard.
+- **Sign out** clears the local session on your Open WebUI host.
+- **Security settings** opens [ChatGPT security settings](https://chatgpt.com/settings/security), where you can revoke the app under **Login connections**.
 
-## Update
+## Updating
 
-Download the files from the [latest release](https://github.com/huangboming/openwebui-chatgpt-connect/releases/latest). Replace the code in the existing connector Function with `openwebui_chatgpt_connect.py` and save. If you use document uploads, tools, or web access, update the Filter with `chatgpt_responses_history.py` from the same release.
+Download `openwebui_chatgpt_connect.py` (and `chatgpt_responses_history.py`, if installed) from the [latest release](https://github.com/huangboming/openwebui-chatgpt-connect/releases/latest), replace the code in your existing Open WebUI Functions, and save.
 
-Changes take effect when you save, and your ChatGPT session is preserved. Open `/api/models?refresh=true` on your Open WebUI instance, then reload the page. If you were signing in during the update, start sign-in again.
+Updates take effect immediately without signing you out. Afterward, visit `/api/models?refresh=true` and reload Open WebUI.
 
 ## Troubleshooting
 
-- **Sign-in does not finish:** check that the SSH command is running and `CALLBACK_PORT` is free. Cancel sign-in on the settings page and try again.
-- **Models do not appear:** check that the Responses connection is enabled, save your model selection on `/siwc/admin`, and reload Open WebUI.
-- **Documents are not read:** check that the companion Filter is enabled with **Global** on, refresh models, and check the upload size. Try PDF if the model rejects another format.
-- **Tools stop after the first call:** check that the companion Filter is enabled with **Global** on. Refresh models at `/api/models?refresh=true` and start a new chat using **Native** function calling and streaming.
-- **Web access is unavailable:** enable Web Search in Open WebUI's admin settings, check the user's feature permission and model web-search controls, and update both Functions. Use the chat Web Search switch, not a separate Web Access Tool.
-- **Usage limit reached:** open [ChatGPT usage settings](https://chatgpt.com/settings/usage) to review your plan or this app's limit.
-- **Callback logging warning during sign-in:** add `siwc/oauth/callback` to Open WebUI's `AUDIT_EXCLUDED_PATHS` and restart Open WebUI before signing in.
+- **Sign-in hangs or fails to complete:** Make sure the SSH tunnel command is still running and `CALLBACK_PORT` isn't in use on your computer. Cancel the attempt on `/siwc/admin` and try again.
+- **Models don't show up:** Check that the `Responses` connection is enabled in Open WebUI settings, click **Save changes** on `/siwc/admin`, and reload the page.
+- **Uploaded documents aren't read natively:** Confirm the companion Filter is enabled with **Global** turned on, refresh `/api/models?refresh=true`, and verify the files are under 50 MB total. If a model rejects a file format, try converting it to PDF.
+- **Tool calls fail after the first turn:** Make sure the companion Filter is enabled with **Global** on, refresh `/api/models?refresh=true`, and start a new chat with **Native** function calling and streaming enabled.
+- **Web search isn't working:** Verify that Web Search is enabled in Open WebUI admin settings, permitted for your user account and model, and both Functions are up to date. Use the built-in **Web Search** toggle in the composer rather than a separate search Tool.
+- **Usage limit reached:** Check [ChatGPT usage settings](https://chatgpt.com/settings/usage) to see your plan or app quota.
+- **Callback logging warning on `/siwc/admin`:** Add `siwc/oauth/callback` to Open WebUI's `AUDIT_EXCLUDED_PATHS` environment variable and restart Open WebUI before signing in.
 
 ## License
 

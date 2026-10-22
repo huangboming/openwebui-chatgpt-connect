@@ -25,7 +25,7 @@ Python sources live in `src/openwebui_chatgpt_connect/`:
 | `file_inputs.py` | Shared inline-document validation and request size limit |
 | `assets/` | Standalone `admin.html` page/preview and bundled `chatgpt.png` avatar |
 
-`scripts/build.py` generates both deliveries; `tests/` tests the complete deliveries. `README.md` is the end-user guide; keep developer commands, tests, and internal details out.
+`scripts/build.py` generates both deliveries; `tests/` tests the complete deliveries. `README.md` and `README.zh-CN.md` are the end-user guides; keep developer commands, tests, and internal details out.
 
 ## Contracts to preserve
 
@@ -63,6 +63,6 @@ Keep new tests proportional to changed observable contracts; use deployment acce
 
 ## Change style
 
-Use English source, UI, and documentation. Keep the admin UI state-driven and user-oriented, not a protocol or capability dashboard. Keep changes small and self-documenting. Split modules only for a concrete boundary, not a `tools.py`/`images.py`/`streaming.py` taxonomy. Add regression tests for observable behavior, not implementation details.
+Use English source, UI, and documentation (`README.zh-CN.md` is the Chinese translation of `README.md`). Keep the admin UI state-driven and user-oriented, not a protocol or capability dashboard. Keep changes small and self-documenting. Split modules only for a concrete boundary, not a `tools.py`/`images.py`/`streaming.py` taxonomy. Add regression tests for observable behavior, not implementation details.
 
 Use one physical line per prose paragraph; preserve structural line breaks for lists, tables, and code blocks. Let Markdown renderers wrap text rather than inserting hard wraps to match code line widths.
